@@ -8,7 +8,7 @@ const Transaction = require('./models/Transaction');
 const User = require('./models/User'); // User Model එක
 
 const app = express();
-const PORT = 5000;
+const PORT = process.env.PORT || 5000; // Cloud platform එකෙන් දෙන port එක පාවිච්චි කරන්න
 
 // 1. Middleware
 app.use(cors({
