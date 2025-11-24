@@ -2,11 +2,12 @@ import React, { useState, useEffect } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faCog, faHome } from '@fortawesome/free-solid-svg-icons';
 import { Link } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext'; // <-- Context එක
+import { useAuth } from '../context/AuthContext';
+import { useConfig } from '../context/ConfigContext'; // <-- IMPORT THIS
 
 function Header() {
-  // Fix 1 හින්දා, දැන් මේකේ user, isAdmin කියන properties තියෙන්න ඕනෙ
-  const { isAdmin } = useAuth(); 
+  const { user, isAdmin, logout, isAuthenticated } = useAuth();
+  const { config, configIsLoading } = useConfig(); // <-- Get Config data
 
   // --- Clock Logic (වෙනසක් නෑ) ---
   const [currentTime, setCurrentTime] = useState(new Date());
@@ -36,21 +37,21 @@ function Header() {
     });
   };
 
+  const storeName = configIsLoading ? "Loading..." : config?.storeName || "POS SYSTEM";
+
   return (
     <header className="main-header">
       <div className="header-left">
-        
-        {/* --- RBAC: Settings button එක Admin ට විතරක් පෙන්නනවා --- */}
         {isAdmin && (
           <Link to="/settings" className="header-btn">
             <FontAwesomeIcon icon={faCog} /> Settings
           </Link>
         )}
-        
       </div>
       
       <div className="header-title">
-        <h2>DEERINGS MARKET</h2>
+        {/* --- DYNAMIC NAME --- */}
+        <h2>{storeName}</h2>
         <p>POINT OF SALE SYSTEM</p>
       </div>
       

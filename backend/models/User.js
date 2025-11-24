@@ -21,6 +21,11 @@ const userSchema = new mongoose.Schema({
     required: true, // PIN එක අනිවාර්යයි (Log වෙන්න ඕනෙ නිසා)
     length: 4
   },
+  // --- ADD THIS NEW FIELD ---
+  lastLogin: {
+    type: Date,
+    default: null // මුලින්ම last login වෙලාවක් නෑ
+  },
   password: {
     type: String,
     // Admin කෙනෙක්ට විතරක් password එකක් අනිවාර්ය කරමු

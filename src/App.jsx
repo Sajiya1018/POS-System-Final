@@ -17,6 +17,7 @@ import Inventory from './pages/Inventory';
 import InventoryAdjustments from './pages/InventoryAdjustments';
 import Transactions from './pages/Transactions';
 import TimeTracking from './pages/TimeTracking';
+import ServiceRepair from './pages/ServiceRepair';
 
 // --- Reports Pages ---
 import ReportsLayout from './pages/ReportsLayout';
@@ -55,6 +56,7 @@ function App() {
           <Route path="inventory-adjustments" element={<InventoryAdjustments />} />
           <Route path="transactions" element={<Transactions />} />
           <Route path="timetracking" element={<TimeTracking />} />
+          <Route path="service-repair" element={<ServiceRepair />} />
 
           {/* Reports Nested Routes */}
           <Route path="reports" element={<ReportsLayout />}>

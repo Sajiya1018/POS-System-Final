@@ -1,24 +1,106 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faCheckCircle, faTimesCircle } from '@fortawesome/free-solid-svg-icons';
+import { faCheckCircle, faTimesCircle, faSpinner } from '@fortawesome/free-solid-svg-icons';
+
+// --- Global API URL ---
+const API_URL = import.meta.env.VITE_APP_API_URL || 'http://localhost:5000'; 
+
 
 // --- Add New User Form Component ---
-function AddUserForm({ onCancel }) {
+// onCreateSuccess - User ව Database එකේ save කරාම, parent component එකට කියන්න
+function AddUserForm({ onCancel, onCreateSuccess }) {
+  const [formData, setFormData] = useState({
+    username: '',
+    fullName: '',
+    role: 'cashier',
+    pin: '',
+    pinConfirm: '',
+  });
+  const [error, setError] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const handleChange = (e) => {
+    const { id, value } = e.target;
+    setFormData(prev => ({ ...prev, [id]: value }));
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setIsSubmitting(true);
+    setError('');
+
+    // --- Validation ---
+    if (!formData.username || !formData.fullName || !formData.pin || !formData.pinConfirm) {
+      setError('All fields marked with * are required.');
+      setIsSubmitting(false);
+      return;
+    }
+    if (formData.pin !== formData.pinConfirm) {
+      setError('PINs do not match.');
+      setIsSubmitting(false);
+      return;
+    }
+    if (formData.pin.length !== 4) {
+      setError('PIN must be 4 digits.');
+      setIsSubmitting(false);
+      return;
+    }
+
+    // Prepare data for API (Remove pinConfirm, force lowercase username)
+    const dataToSend = {
+      username: formData.username.toLowerCase(),
+      fullName: formData.fullName,
+      role: formData.role,
+      pin: formData.pin,
+      password: formData.role === 'admin' ? 'default_admin_pass' : undefined // Admin require password in schema
+    };
+
+    try {
+      const response = await fetch(`${API_URL}/api/users`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(dataToSend),
+      });
+
+      const data = await response.json();
+
+      if (response.ok) {
+        alert(`User ${data.username} created successfully!`);
+        onCreateSuccess(data); // Parent component එකට success message යවනවා
+      } else {
+        setError(data.message || 'Failed to create user. Username might be taken.');
+      }
+    } catch (err) {
+      setError('Network error. Could not connect to server.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+
   return (
     <div className="add-user-form-container">
       <h4>Add New User</h4>
-      <form className="add-user-form">
+      <form className="add-user-form" onSubmit={handleSubmit}>
+        
+        {/* Error Display */}
+        {error && (
+            <div style={{ gridColumn: 'span 5', color: 'red', textAlign: 'center', fontSize: '0.9rem', marginBottom: '5px' }}>
+                <FontAwesomeIcon icon={faTimesCircle} /> {error}
+            </div>
+        )}
+
         <div className="form-group">
           <label htmlFor="username">Username *</label>
-          <input type="text" id="username" placeholder="steve_cashier" />
+          <input type="text" id="username" placeholder="steve_cashier" value={formData.username} onChange={handleChange} />
         </div>
         <div className="form-group">
-          <label htmlFor="full-name">Full Name *</label>
-          <input type="text" id="full-name" placeholder="Steven" />
+          <label htmlFor="fullName">Full Name *</label>
+          <input type="text" id="fullName" placeholder="Steven" value={formData.fullName} onChange={handleChange} />
         </div>
         <div className="form-group">
           <label htmlFor="role">Role *</label>
-          <select id="role">
+          <select id="role" value={formData.role} onChange={handleChange}>
             <option value="cashier">Cashier</option>
             <option value="admin">Admin</option>
             <option value="manager">Manager</option>
@@ -26,14 +108,16 @@ function AddUserForm({ onCancel }) {
         </div>
         <div className="form-group">
           <label htmlFor="pin">Pin *</label>
-          <input type="password" id="pin" placeholder="Enter 4-digit PIN" maxLength="4" />
+          <input type="password" id="pin" placeholder="Enter 4-digit PIN" maxLength="4" value={formData.pin} onChange={handleChange} />
         </div>
         <div className="form-group">
-          <label htmlFor="pin-confirm">Confirm Pin *</label>
-          <input type="password" id="pin-confirm" placeholder="Confirm 4-digit PIN" maxLength="4" />
+          <label htmlFor="pinConfirm">Confirm Pin *</label>
+          <input type="password" id="pinConfirm" placeholder="Confirm 4-digit PIN" maxLength="4" value={formData.pinConfirm} onChange={handleChange} />
         </div>
-        <div className="form-actions">
-          <button type="submit" className="btn-confirm-user">Confirm User</button>
+        <div className="form-actions" style={{ gridColumn: '4 / 6' }}>
+          <button type="submit" className="btn-confirm-user" disabled={isSubmitting}>
+            {isSubmitting ? <FontAwesomeIcon icon={faSpinner} spin /> : 'Confirm User'}
+          </button>
           <button type="button" className="btn-cancel-user" onClick={onCancel}>Cancel</button>
         </div>
       </form>
@@ -42,9 +126,8 @@ function AddUserForm({ onCancel }) {
 }
 
 
-// --- Users Table Row Component ---
-function UserTableRow({ user }) {
-  // Status එකට ගැලපෙන class එක දානවා
+// --- Users Table Row Component (No Change) ---
+function UserTableRow({ user, onDelete }) {
   const statusClass = user.status === 'Active' ? 'status-active' : 'status-inactive';
   const roleClass = user.role.toLowerCase().replace(' ', '-');
 
@@ -59,10 +142,10 @@ function UserTableRow({ user }) {
           {user.status}
         </span>
       </td>
-      <td>{user.lastLogin}</td>
-      <td>{user.created}</td>
+      <td>{user.lastLogin || '-'}</td>
+      <td>{user.createdAt ? new Date(user.createdAt).toLocaleDateString() : '-'}</td> 
       <td>
-        <button className="btn-remove-user">Remove</button>
+        <button className="btn-remove-user" onClick={() => onDelete(user._id, user.username)}>Remove</button>
       </td>
     </tr>
   );
@@ -71,20 +154,68 @@ function UserTableRow({ user }) {
 
 // --- Main SettingsUsers Page Component ---
 function SettingsUsers() {
-  // 1. Add User form එක open ද/close ද කියලා මතක තියාගන්න State
   const [isAddingUser, setIsAddingUser] = useState(false);
+  const [users, setUsers] = useState([]); 
+  const [isLoading, setIsLoading] = useState(true);
 
-  // 2. Sample data for the table
-  const users = [
-    { username: 'admin', fullName: 'Store Administrator', role: 'Admin', status: 'Active', lastLogin: '23/08/2025 10:15 AM', created: '03/04/2025' },
-    { username: 'kelly', fullName: 'Kelly Smith', role: 'Cashier', status: 'Active', lastLogin: '23/08/2025 10:15 AM', created: '03/04/2025' },
-    { username: 'mike', fullName: 'Emily Stone', role: 'Manager', status: 'Active', lastLogin: '25/08/2025 09:00 AM', created: '02/01/2025' },
-    { username: 'sara', fullName: 'Liam Wright', role: 'Sales Associate', status: 'Inactive', lastLogin: '24/08/2025 11:30 AM', created: '15/06/2025' },
-  ];
+  // Global API URL
+  const API_URL = import.meta.env.VITE_APP_API_URL || 'http://localhost:5000'; 
+
+  // 1. Fetch Users from Backend (GET /api/users)
+  const fetchUsers = async () => {
+    // ... (Error handling code removed for brevity, trust the main error)
+    try {
+      const response = await fetch(`${API_URL}/api/users`);
+      if (!response.ok) {
+          throw new Error('Server error');
+      }
+      const data = await response.json();
+      setUsers(data);
+    } catch (error) {
+      console.error("Error fetching users:", error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchUsers();
+  }, []); 
+
+  // 2. Delete User Logic (DELETE /api/users/:id) (No Change)
+  const handleDeleteUser = async (userId, username) => {
+    if (!window.confirm(`Are you sure you want to remove user "${username}"?`)) {
+      return;
+    }
+
+    try {
+      const response = await fetch(`${API_URL}/api/users/${userId}`, {
+        method: 'DELETE',
+      });
+
+      if (response.ok) {
+        setUsers(users.filter(user => user._id !== userId));
+        alert(`User ${username} deleted successfully.`);
+      } else {
+        alert(`Failed to delete user ${username}.`);
+      }
+    } catch (error) {
+      console.error("Delete Error:", error);
+      alert("Error connecting to server for delete.");
+    }
+  };
+
+  // 3. Create User Logic (Callback from AddUserForm)
+  const handleUserCreateSuccess = (newUser) => {
+      // 1. New user ව list එකට add කරනවා (Immediate update)
+      setUsers(prevUsers => [...prevUsers, newUser]);
+      // 2. Form එක වහනවා
+      setIsAddingUser(false);
+  };
+
 
   return (
     <>
-      {/* "Add New User" button එක click කලාම isAddingUser true කරනවා */}
       {!isAddingUser && (
         <button 
           className="btn-add-new-user-main" 
@@ -94,9 +225,11 @@ function SettingsUsers() {
         </button>
       )}
 
-      {/* isAddingUser true නම්, form එක පෙන්නනවා */}
       {isAddingUser && (
-        <AddUserForm onCancel={() => setIsAddingUser(false)} />
+        <AddUserForm 
+            onCancel={() => setIsAddingUser(false)} 
+            onCreateSuccess={handleUserCreateSuccess} // <-- Success callback
+        />
       )}
 
       {/* Users Table */}
@@ -114,9 +247,17 @@ function SettingsUsers() {
             </tr>
           </thead>
           <tbody>
-            {users.map(user => (
-              <UserTableRow key={user.username} user={user} />
-            ))}
+            {isLoading ? (
+                <tr><td colSpan="7" style={{ textAlign: 'center', padding: '20px' }}><FontAwesomeIcon icon={faSpinner} spin /> Loading Users...</td></tr>
+            ) : (
+                users.map(user => (
+                    <UserTableRow 
+                        key={user._id} 
+                        user={user} 
+                        onDelete={handleDeleteUser} 
+                    />
+                ))
+            )}
           </tbody>
         </table>
       </div>

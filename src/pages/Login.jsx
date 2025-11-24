@@ -1,25 +1,46 @@
-import React, { useState } from 'react';
-import { useNavigate, Navigate } from 'react-router-dom'; // <-- Navigate component එක import කළා
+import React, { useState, useEffect } from 'react'; // <-- useEffect add කළා
+import { useNavigate, Navigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext'; 
+import { useConfig } from '../context/ConfigContext'; // <-- Store Config
 
 function Login() {
   const navigate = useNavigate();
-  const { isAuthenticated } = useAuth(); // Auth status එක ගන්නවා
+  const { isAuthenticated } = useAuth();
+  const { config, configIsLoading } = useConfig(); // <-- Config Context
   const [username, setUsername] = useState('');
   const [error, setError] = useState('');
 
-  // අපි කලින් දාපු useEffect එක ඉවත් කරනවා (ඒක දැන් ඕනෙ නෑ)
-  /*
-  useEffect(() => {
-    if (isAuthenticated) {
-      navigate('/', { replace: true }); 
-    }
-  }, [isAuthenticated, navigate]);
-  */
+  // --- 1. Clock Logic (Same as Header.jsx) ---
+  const [currentTime, setCurrentTime] = useState(new Date());
 
-  // 1. Declarative Redirect Check (මුලින්ම මේක බලනවා)
+  useEffect(() => {
+    const timerId = setInterval(() => {
+      setCurrentTime(new Date());
+    }, 1000);
+    return () => clearInterval(timerId);
+  }, []);
+
+  const formatTime = (date) => {
+    return date.toLocaleTimeString('en-US', {
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: true,
+    });
+  };
+
+  const formatDate = (date) => {
+    return date.toLocaleDateString('en-US', {
+      weekday: 'long',
+      month: 'long',
+      day: '2-digit',
+      year: 'numeric',
+    });
+  };
+  // ---------------------------------------------
+
+  // Redirect Check - Log වෙලා ඉන්නවා නම්, Dashboard එකට යවන්න
   if (isAuthenticated) {
-    // Log වෙලා නම්, form එක පෙන්නන්නෙ නැතුව Dashboard එකට යනවා
     return <Navigate to="/" replace />; 
   }
 
@@ -35,12 +56,16 @@ function Login() {
     navigate('/pin-login', { state: { username: username.toLowerCase() } });
   };
 
-  // 3. Render (Log වෙලා නැත්නම් විතරයි මේක render වෙන්නේ)
+  // 3. Dynamic Store Name
+  const storeName = configIsLoading ? "Loading..." : config?.storeName || "DEERINGS MARKET";
+
+
   return (
     <div className="setup-container">
       <div className="login-card">
+        {/* --- DYNAMIC HEADER --- */}
         <div className="login-header">
-          <h2>DEERINGS MARKET</h2>
+          <h2>{storeName}</h2> {/* <-- DYNAMIC STORE NAME */}
           <p>POINT OF SALE SYSTEM</p>
         </div>
 
@@ -75,9 +100,10 @@ function Login() {
           </form>
         </div>
 
+        {/* --- DYNAMIC CLOCK --- */}
         <div className="time-clock-time" style={{ borderTop: '1px solid #f0f2f7' }}>
-          <strong>04:55:36 PM</strong>
-          <span>Monday, September 1, 2025</span>
+          <strong>{formatTime(currentTime)}</strong>
+          <span>{formatDate(currentTime)}</span>
         </div>
       </div>
     </div>

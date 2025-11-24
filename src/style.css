@@ -3476,3 +3476,70 @@ input:checked + .slider:before {
 .btn-danger-solid:hover {
   background-color: #c0392b;
 }
+/* ======================================= */
+/* ===== CUSTOMER MODAL AESTHETICS FIX ===== */
+/* ======================================= */
+
+/* Two-column layout for inputs inside Add Customer Modal */
+.customer-form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr; /* Two equal columns */
+    gap: 15px 25px; /* Vertical and horizontal spacing */
+    margin-bottom: 25px;
+}
+/* Make Full Name and Address span both columns */
+.customer-form-grid .grid-span-2 {
+    grid-column: span 2; 
+}
+
+/* Ensure inputs utilize space better inside the modal */
+.modal-form input[type="text"],
+.modal-form input[type="tel"],
+.modal-form input[type="email"],
+.modal-form textarea {
+    background-color: #fff !important;
+}
+/* ======================================= */
+/* ===== FINAL PRINT MEDIA QUERY FIX ===== */
+/* ======================================= */
+
+@media print {
+    /* Print කරන වෙලාවට Body එකේ තියෙන හැමදේම හංගනවා */
+    body * {
+        visibility: hidden;
+    }
+    
+    /* අපිට ඕනෙ modal එක සහ ඒක ඇතුළෙ තියෙන ඔක්කොම visible කරන්න */
+    .modal-content.receipt-modal, 
+    .modal-content.receipt-modal * {
+        visibility: visible;
+    }
+    
+    /* Modal එක full width කරලා, box shadow, borders, සහ background එක අයින් කරනවා */
+    .modal-content.receipt-modal {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100% !important;
+        max-width: none !important;
+        box-shadow: none !important;
+        border-radius: 0 !important;
+        background: white !important;
+    }
+    
+    /* Modal Footer buttons, Header buttons, Close button ඔක්කොම හංගනවා */
+    .modal-footer, 
+    .modal-header, 
+    .receipt-modal-actions, 
+    .modal-overlay {
+        display: none !important;
+    }
+    
+    /* Receipt Body එක විතරක් පේන්න සලස්වනවා */
+    .receipt-body-wrapper {
+        margin: 0 !important;
+        border: none !important;
+        padding: 0 !important;
+        width: 100%;
+    }
+}

@@ -12,6 +12,10 @@ const transactionSchema = new mongoose.Schema({
   subtotal: Number,
   tax: Number,
   totalAmount: Number,
+  customerId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Customer',
+  },
   paymentMethod: {
     type: String,
     default: 'Cash'
